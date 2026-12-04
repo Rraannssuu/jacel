@@ -12,7 +12,8 @@ import {
   Send, 
   Sparkles, 
   Volume2,
-  Heart
+  Heart,
+  Loader2
 } from 'lucide-react';
 
 interface MoodOption {
@@ -64,8 +65,10 @@ const moodOptions: MoodOption[] = [
 export const MoodSelector: React.FC = () => {
   const [selectedMood, setSelectedMood] = useState<MoodOption>(moodOptions[0]);
   
-  // Audio state for your voice note
-  const [voiceUrl, setVoiceUrl] = useState<string>('/audio/mood-drained.mp3');
+  // Voice note fetched from your Discord #to-ja channel
+  const [voiceUrl, setVoiceUrl] = useState<string | null>(null);
+  const [voiceTimestamp, setVoiceTimestamp] = useState<string | null>(null);
+  const [isLoadingVoice, setIsLoadingVoice] = useState(true);
   const [isPlaying, setIsPlaying] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -81,19 +84,37 @@ export const MoodSelector: React.FC = () => {
   const audioChunksRef = useRef<Blob[]>([]);
   const timerIntervalRef = useRef<number | null>(null);
 
-  // Try to fetch dynamic voice note if Discord channel sync is configured
+  // Fetch the latest voice note from your #to-ja channel on mount
   useEffect(() => {
+    setIsLoadingVoice(true);
     fetch('/api/get-voice')
       .then((res) => res.json())
       .then((data) => {
         if (data?.audioUrl) {
           setVoiceUrl(data.audioUrl);
+          if (data.timestamp) {
+            const date = new Date(data.timestamp);
+            setVoiceTimestamp(
+              date.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+            );
+          }
         }
       })
       .catch(() => {
-        // Silently falls back to /audio/mood-drained.mp3
+        // Fallback to local audio if offline
+        setVoiceUrl('/audio/mood-drained.mp3');
+      })
+      .finally(() => {
+        setIsLoadingVoice(false);
       });
   }, []);
+
+  // Reload audio element whenever a new voiceUrl is set
+  useEffect(() => {
+    if (audioRef.current && voiceUrl) {
+      audioRef.current.load();
+    }
+  }, [voiceUrl]);
 
   const handleSelectMood = (mood: MoodOption) => {
     setSelectedMood(mood);
@@ -110,10 +131,13 @@ export const MoodSelector: React.FC = () => {
       audioRef.current.pause();
       setIsPlaying(false);
     } else {
-      audioRef.current.play().catch(() => {
-        alert("Voice note not found yet! Add mood-drained.mp3 into public/audio/");
-      });
-      setIsPlaying(true);
+      audioRef.current
+        .play()
+        .then(() => setIsPlaying(true))
+        .catch((err) => {
+          console.error("Audio playback error:", err);
+          alert("Couldn't play the voice note. Please make sure you posted one in #to-ja!");
+        });
     }
   };
 
@@ -155,7 +179,7 @@ export const MoodSelector: React.FC = () => {
         setRecordingSeconds((prev) => prev + 1);
       }, 1000);
     } catch {
-      alert("Microphone access was denied or not supported on this browser.");
+      alert("Microphone permission was denied or isn't supported on this browser.");
     }
   };
 
@@ -174,6 +198,7 @@ export const MoodSelector: React.FC = () => {
     setSendSuccess(false);
   };
 
+  // Sends her recording directly to your #from-ja channel via webhook
   const sendRecording = async () => {
     if (!herAudioBlob) return;
     setIsSending(true);
@@ -184,7 +209,7 @@ export const MoodSelector: React.FC = () => {
       formData.append('file', herAudioBlob, `ja-voice-${Date.now()}.${extension}`);
       formData.append(
         'content',
-        `🌸 **Ja just sent you a voice note!**\n💭 Tag: *${selectedMood.label}*`
+        `🌸 **Ja just sent you a voice note!**\n💭 Mood tag: *${selectedMood.label}*`
       );
 
       const res = await fetch('/api/send-voice', {
@@ -241,40 +266,51 @@ export const MoodSelector: React.FC = () => {
             <div className="drained-voice-badge">
               <Heart size={12} />
               <span>A voice memo for when you're tired</span>
+              {voiceTimestamp && <span className="voice-date-tag">({voiceTimestamp})</span>}
               <Heart size={12} />
             </div>
 
-            <div className="voice-note-player">
-              <audio
-                ref={audioRef}
-                src={voiceUrl}
-                onEnded={() => setIsPlaying(false)}
-              />
-
-              <button
-                onClick={togglePlayVoiceNote}
-                className={`voice-play-btn ${isPlaying ? 'playing' : ''}`}
-                aria-label={isPlaying ? 'Pause' : 'Play voice memo'}
-              >
-                {isPlaying ? <Pause size={18} /> : <Play size={18} fill="currentColor" />}
-              </button>
-
-              <div className="voice-info">
-                <span className="voice-title">
-                  <Volume2 size={14} /> Soft Reminder
-                </span>
-                <span className="voice-sub">
-                  {isPlaying ? 'Playing... 🎧' : 'Tap to hear my voice ♡'}
-                </span>
+            {isLoadingVoice ? (
+              <div className="voice-loading-state">
+                <Loader2 size={18} className="spinner" />
+                <span>Checking for his latest voice note...</span>
               </div>
+            ) : voiceUrl ? (
+              <div className="voice-note-player">
+                <audio
+                  ref={audioRef}
+                  src={voiceUrl}
+                  preload="auto"
+                  onEnded={() => setIsPlaying(false)}
+                />
 
-              <div className="mini-equalizer" aria-hidden="true">
-                <span className={isPlaying ? 'eq-bar animate' : 'eq-bar'}></span>
-                <span className={isPlaying ? 'eq-bar animate delay-1' : 'eq-bar'}></span>
-                <span className={isPlaying ? 'eq-bar animate delay-2' : 'eq-bar'}></span>
-                <span className={isPlaying ? 'eq-bar animate delay-3' : 'eq-bar'}></span>
+                <button
+                  onClick={togglePlayVoiceNote}
+                  className={`voice-play-btn ${isPlaying ? 'playing' : ''}`}
+                  aria-label={isPlaying ? 'Pause' : 'Play voice memo'}
+                >
+                  {isPlaying ? <Pause size={18} /> : <Play size={18} fill="currentColor" />}
+                </button>
+
+                <div className="voice-info">
+                  <span className="voice-title">
+                    <Volume2 size={14} /> Soft Reminder
+                  </span>
+                  <span className="voice-sub">
+                    {isPlaying ? 'Playing... 🎧' : 'Tap to hear my voice ♡'}
+                  </span>
+                </div>
+
+                <div className="mini-equalizer" aria-hidden="true">
+                  <span className={isPlaying ? 'eq-bar animate' : 'eq-bar'}></span>
+                  <span className={isPlaying ? 'eq-bar animate delay-1' : 'eq-bar'}></span>
+                  <span className={isPlaying ? 'eq-bar animate delay-2' : 'eq-bar'}></span>
+                  <span className={isPlaying ? 'eq-bar animate delay-3' : 'eq-bar'}></span>
+                </div>
               </div>
-            </div>
+            ) : (
+              <p className="no-voice-note">No voice note uploaded yet in #to-ja ☁️</p>
+            )}
           </div>
         )}
 

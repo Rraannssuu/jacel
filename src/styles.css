@@ -1957,3 +1957,47 @@ main {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.drained-voice-box {
+  margin: 10px 0 24px;
+}
+
+.drained-voice-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff0f5;
+  color: var(--deep-pink);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 4px 14px;
+  border-radius: 20px;
+  margin-bottom: 12px;
+  border: 1px dashed var(--primary-pink);
+}
+
+.voice-date-tag {
+  color: #7b6b74;
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.voice-loading-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  padding: 12px 20px;
+}
+
+.spinner {
+  animation: spinRecord 1s linear infinite;
+  color: var(--deep-pink);
+}
+
+.no-voice-note {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
