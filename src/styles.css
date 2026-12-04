@@ -1647,3 +1647,313 @@ main {
     right: 4%;
   }
 }
+
+/* =========================================================
+   MOOD SELECTOR & VOICE NOTE PLAYER
+   ========================================================= */
+.mood-section {
+  position: relative;
+}
+
+.mood-buttons-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.mood-button {
+  background: white;
+  border: 2px solid var(--card-border);
+  border-radius: var(--radius-md);
+  padding: 16px 10px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  box-shadow: var(--shadow-soft);
+  transition: all 0.25s ease;
+}
+
+.mood-button:hover {
+  transform: translateY(-3px);
+  border-color: var(--primary-pink);
+}
+
+.mood-button.active {
+  background: linear-gradient(135deg, #fff3f7 0%, #f0f8fd 100%);
+  border-color: var(--deep-pink);
+  box-shadow: 0 8px 20px rgba(247, 180, 198, 0.45);
+  transform: translateY(-2px);
+}
+
+.mood-emoji {
+  font-size: 1.8rem;
+}
+
+.mood-label {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.mood-card {
+  background: white;
+  border: 2px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  padding: 32px 28px;
+  box-shadow: var(--shadow-soft);
+  text-align: center;
+  animation: popIn 0.25s ease;
+}
+
+.mood-card-title {
+  font-size: 1.5rem;
+  color: #3b2c34;
+  margin-bottom: 12px;
+}
+
+.mood-card-text {
+  font-size: 1.05rem;
+  color: var(--text-muted);
+  line-height: 1.6;
+  max-width: 600px;
+  margin: 0 auto 24px;
+}
+
+/* Voice Note Audio Pill */
+.voice-note-player {
+  background: linear-gradient(135deg, #fff5f8 0%, #f2f9fe 100%);
+  border: 1.5px solid #f9cad8;
+  border-radius: 40px;
+  padding: 10px 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 4px 14px rgba(247, 180, 198, 0.3);
+  max-width: 100%;
+}
+
+.voice-play-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: none;
+  background: var(--deep-pink);
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 4px 10px rgba(221, 107, 139, 0.4);
+  transition: transform 0.2s ease;
+}
+
+.voice-play-btn:hover {
+  transform: scale(1.08);
+}
+
+.voice-info {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+}
+
+.voice-title {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.92rem;
+  color: var(--deep-pink);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.voice-sub {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.mini-equalizer {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+}
+
+.eq-bar {
+  width: 3px;
+  height: 6px;
+  background: var(--accent-blue);
+  border-radius: 3px;
+}
+
+.eq-bar.animate {
+  animation: eqPulse 0.8s infinite alternate ease-in-out;
+}
+
+.eq-bar.delay-1 { animation-delay: 0.2s; }
+.eq-bar.delay-2 { animation-delay: 0.4s; }
+.eq-bar.delay-3 { animation-delay: 0.15s; }
+
+@keyframes eqPulse {
+  0% { height: 4px; }
+  100% { height: 20px; }
+}
+
+/* Her Reply Section */
+.her-reply-section {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1.5px dashed #fce2ec;
+}
+
+.reply-divider {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--accent-blue);
+  margin-bottom: 18px;
+}
+
+.start-record-btn {
+  background: white;
+  border: 1.5px solid var(--accent-sky-blue);
+  color: #3b8bbd;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 10px 24px;
+  border-radius: 30px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  box-shadow: 0 4px 12px rgba(147, 208, 245, 0.35);
+}
+
+.start-record-btn:hover {
+  background: var(--accent-light-blue);
+  transform: translateY(-2px);
+}
+
+.recording-active-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff0f3;
+  border: 1.5px solid var(--deep-pink);
+  padding: 8px 20px;
+  border-radius: 30px;
+}
+
+.record-pulse-dot {
+  width: 10px;
+  height: 10px;
+  background: var(--deep-pink);
+  border-radius: 50%;
+  animation: gentlePulse 1s infinite;
+}
+
+.recording-timer {
+  font-family: monospace;
+  font-size: 1rem;
+  font-weight: bold;
+  color: var(--deep-pink);
+}
+
+.stop-record-btn {
+  background: var(--deep-pink);
+  color: white;
+  border: none;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Local Preview Container */
+.preview-audio-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.preview-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-dark);
+}
+
+.her-preview-player {
+  max-width: 320px;
+  height: 40px;
+}
+
+.preview-action-row {
+  display: flex;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.rerecord-btn {
+  background: transparent;
+  border: 1.5px solid #d4c8cf;
+  color: #7b6b74;
+  font-family: 'Quicksand', sans-serif;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 8px 16px;
+  border-radius: 25px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.send-record-btn {
+  background: linear-gradient(135deg, #ffd3e0 0%, #ffc2d4 100%);
+  border: 1.5px solid #f9adc2;
+  color: #7a2b42;
+  font-family: 'Fredoka', sans-serif;
+  font-weight: 600;
+  font-size: 0.95rem;
+  padding: 8px 22px;
+  border-radius: 25px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(247, 180, 198, 0.4);
+}
+
+.send-record-btn:hover {
+  transform: translateY(-2px);
+}
+
+.sent-success-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #eef9f2;
+  border: 1px solid #bce6cd;
+  color: #2b7a4b;
+  font-weight: 700;
+  font-size: 0.9rem;
+  padding: 8px 20px;
+  border-radius: 25px;
+}
+
+@media (max-width: 768px) {
+  .mood-buttons-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
