@@ -50,7 +50,7 @@ const moodOptions: MoodOption[] = [
     icon: <Moon size={18} />,
     title: 'You survived today. Now rest ☁️',
     text: "You don't need to be productive right now. Put your phone face-down, crawl under the warm blanket, and give your mind the peaceful rest it deserves.",
-    hasVoiceNote: true, // 👈 Voice note enabled ONLY for this mood!
+    hasVoiceNote: true,
   },
   {
     id: 'chill',
@@ -265,7 +265,6 @@ export const MoodSelector: React.FC = () => {
           <div className="drained-voice-box">
             <div className="drained-voice-badge">
               <Heart size={12} />
-              <span>A voice memo for when you're tired</span>
               {voiceTimestamp && <span className="voice-date-tag">({voiceTimestamp})</span>}
               <Heart size={12} />
             </div>
@@ -317,7 +316,7 @@ export const MoodSelector: React.FC = () => {
         {/* Reply Section: Her Voice Recorder */}
         <div className="her-reply-section">
           <div className="reply-divider">
-            <span>✨ or leave a quick voice note for me ✨</span>
+            <span>✨ or you can rant and say stuff. I'll listen HEHEHEHE ✨</span>
           </div>
 
           {!herAudioUrl ? (
@@ -368,7 +367,7 @@ export const MoodSelector: React.FC = () => {
               ) : (
                 <div className="sent-success-box">
                   <Sparkles size={16} />
-                  <span>Got your voice note! It made my day ♡</span>
+                  <span>Got your voice note! I'll listen to it right now hold on ♡</span>
                 </div>
               )}
             </div>
