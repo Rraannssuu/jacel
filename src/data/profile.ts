@@ -38,7 +38,7 @@ export const profileData: ProfileData = {
   avatarUrl: "./pics/1.jpg",
 
   about: {
-    name: "Jacel Azrah Fernando",
+    name: "Jacel F. Rebolledo",
     school: "Western Mindano State University",
     course: "Psychology",
     dream: "Future Psychologist",
