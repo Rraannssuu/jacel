@@ -17,7 +17,6 @@ export const Photobooth: React.FC = () => {
   // 1. Start Camera
   const startCamera = async () => {
     try {
-      // Loose camera constraints compatible with both laptops and phones
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
           facingMode: 'user',
@@ -31,14 +30,14 @@ export const Photobooth: React.FC = () => {
       setCapturedImages([]);
       setFinalStripUrl(null);
       setIsSaved(false);
-      setIsCameraOpen(true); // Mounts the <video> element
+      setIsCameraOpen(true);
     } catch (err) {
       console.error('Camera access error:', err);
       alert('Camera access was denied or is blocked by your browser settings.');
     }
   };
 
-  // 2. CRUCIAL FIX: Attach stream AFTER the <video> element mounts in DOM
+  // 2. Attach stream when <video> mounts
   useEffect(() => {
     if (isCameraOpen && streamRef.current && videoRef.current) {
       const video = videoRef.current;
@@ -93,7 +92,6 @@ export const Photobooth: React.FC = () => {
             runCountdown(shotNumber + 1, updated);
           }, 1500); // 1.5s pause to change pose
         } else {
-          // Finished all 3 shots!
           setCurrentShot(0);
           stopCamera();
           renderFinalPhotoStrip(updated);
@@ -107,30 +105,74 @@ export const Photobooth: React.FC = () => {
     setTimeout(() => setIsFlashing(false), 250);
   };
 
-  // Grab single video frame from live feed
+  // Grab single video frame without squishing
   const captureSingleFrame = (): string => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return '';
 
     const canvas = document.createElement('canvas');
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
     const ctx = canvas.getContext('2d');
     if (!ctx) return '';
 
-    // Mirror horizontally so the captured photo matches the selfie preview
+    // Mirror image so selfie view is natural
     ctx.translate(canvas.width, 0);
     ctx.scale(-1, 1);
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    return canvas.toDataURL('image/jpeg', 0.92);
+    return canvas.toDataURL('image/jpeg', 0.95);
   };
 
-  // Render Korean-style 3-cut photobooth strip
+  // Helper to draw an image centered and cropped without ANY stretching
+  const drawImageCover = (
+    ctx: CanvasRenderingContext2D,
+    img: HTMLImageElement,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    radius = 10
+  ) => {
+    const imgRatio = img.width / img.height;
+    const targetRatio = w / h;
+    let sX = 0,
+      sY = 0,
+      sW = img.width,
+      sH = img.height;
+
+    if (imgRatio > targetRatio) {
+      // Image is wider than slot: crop left & right
+      sW = img.height * targetRatio;
+      sX = (img.width - sW) / 2;
+    } else {
+      // Image is taller than slot: crop top & bottom
+      sH = img.width / targetRatio;
+      sY = (img.height - sH) / 2;
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, w, h, radius);
+    } else {
+      ctx.rect(x, y, w, h);
+    }
+    ctx.clip();
+    ctx.drawImage(img, sX, sY, sW, sH, x, y, w, h);
+    ctx.restore();
+  };
+
+  // Render Korean-style 3-cut photobooth strip with true 3:2 aspect ratio
   const renderFinalPhotoStrip = (images: string[]) => {
     const canvas = document.createElement('canvas');
-    const stripWidth = 480;
-    const stripHeight = 1180;
+    const stripWidth = 460;
+    const photoWidth = 400;
+    const photoHeight = 266; // True 3:2 photobooth ratio (400 / 1.5)
+    const startY = 72;
+    const gap = 18;
+    const stripHeight = startY + (photoHeight + gap) * 3 + 80; // Perfectly fits 3 photos + header + footer
+
     canvas.width = stripWidth;
     canvas.height = stripHeight;
     const ctx = canvas.getContext('2d');
@@ -140,7 +182,7 @@ export const Photobooth: React.FC = () => {
     ctx.fillStyle = '#fff0f5';
     ctx.fillRect(0, 0, stripWidth, stripHeight);
 
-    // Frame border
+    // Cute dashed / solid double border
     ctx.strokeStyle = '#f9cad8';
     ctx.lineWidth = 4;
     ctx.strokeRect(10, 10, stripWidth - 20, stripHeight - 20);
@@ -149,30 +191,32 @@ export const Photobooth: React.FC = () => {
     ctx.fillStyle = '#dd6b8b';
     ctx.font = 'bold 22px Fredoka, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('☁️ Ja’s Photobooth 🌸', stripWidth / 2, 48);
-
-    const photoWidth = 420;
-    const photoHeight = 290;
-    const startY = 70;
-    const gap = 20;
+    ctx.fillText('☁️ Ja’s Photobooth 🌸', stripWidth / 2, 46);
 
     let loadedCount = 0;
     images.forEach((imgSrc, idx) => {
       const img = new Image();
       img.src = imgSrc;
       img.onload = () => {
+        const xPos = (stripWidth - photoWidth) / 2;
         const yPos = startY + idx * (photoHeight + gap);
 
-        // Photo card shadow/border
+        // White photo border/matting
         ctx.fillStyle = '#ffffff';
-        ctx.fillRect((stripWidth - photoWidth) / 2 - 4, yPos - 4, photoWidth + 8, photoHeight + 8);
+        if (ctx.roundRect) {
+          ctx.beginPath();
+          ctx.roundRect(xPos - 4, yPos - 4, photoWidth + 8, photoHeight + 8, 12);
+          ctx.fill();
+        } else {
+          ctx.fillRect(xPos - 4, yPos - 4, photoWidth + 8, photoHeight + 8);
+        }
 
-        // Draw photo
-        ctx.drawImage(img, (stripWidth - photoWidth) / 2, yPos, photoWidth, photoHeight);
+        // Draw cropped photo (NO SQUISHING!)
+        drawImageCover(ctx, img, xPos, yPos, photoWidth, photoHeight, 8);
 
         loadedCount += 1;
         if (loadedCount === images.length) {
-          // Bottom date stamp
+          // Bottom Date Stamp
           const today = new Date().toLocaleDateString('en-US', {
             month: 'short',
             day: 'numeric',
@@ -216,7 +260,7 @@ export const Photobooth: React.FC = () => {
         '📸 **Ja just took a photobooth strip and saved a copy!** ૮ ˶ᵔ ᵕ ᵔ˶ ა'
       );
 
-      // Reuses your existing /api/send-voice endpoint
+      // Sends copy to your Discord
       await fetch('/api/send-voice', {
         method: 'POST',
         body: formData,
@@ -340,7 +384,7 @@ export const Photobooth: React.FC = () => {
 
               <p className="auto-save-note">
                 <Heart size={12} className="heart-note-icon" />
-                <span>Saves to your device & keeps a copy for me</span>
+                <span>Saves to your device & keeps</span>
               </p>
 
               <button className="retake-strip-btn" onClick={startCamera}>
