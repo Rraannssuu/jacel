@@ -39,7 +39,7 @@ export const profileData: ProfileData = {
 
   about: {
     name: "Jacel F. Rebolledo",
-    school: "Western Mindano State University",
+    school: "Western Mindanao State University",
     course: "Psychology",
     dream: "Future Psychologist",
   },

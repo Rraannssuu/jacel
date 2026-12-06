@@ -2001,3 +2001,277 @@ main {
   color: var(--text-muted);
   font-style: italic;
 }
+
+/* =========================================================
+   PHOTOBOOTH SECTION
+   ========================================================= */
+.photobooth-section {
+  position: relative;
+}
+
+.photobooth-card {
+  position: relative;
+  background: white;
+  border: 2px solid var(--card-border);
+  border-radius: var(--radius-lg);
+  padding: 30px;
+  max-width: 580px;
+  margin: 0 auto;
+  box-shadow: var(--shadow-soft);
+  text-align: center;
+  overflow: hidden;
+}
+
+/* Flash Animation */
+.camera-flash {
+  position: absolute;
+  inset: 0;
+  background: white;
+  z-index: 50;
+  animation: flashFade 0.25s ease-out forwards;
+}
+
+@keyframes flashFade {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+/* 1. Placeholder state */
+.booth-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 10px;
+}
+
+.booth-icon-circle {
+  width: 80px;
+  height: 80px;
+  background: var(--light-pink);
+  border: 2px dashed var(--primary-pink);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 18px;
+}
+
+.booth-cam-icon {
+  color: var(--deep-pink);
+}
+
+.booth-start-title {
+  font-size: 1.4rem;
+  margin-bottom: 8px;
+}
+
+.booth-start-desc {
+  font-size: 0.95rem;
+  color: var(--text-muted);
+  max-width: 380px;
+  margin-bottom: 24px;
+}
+
+.open-booth-btn {
+  background: linear-gradient(135deg, #ffd3e0 0%, #ffc2d4 100%);
+  border: 1.5px solid #f9adc2;
+  color: #7a2b42;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  padding: 12px 30px;
+  border-radius: 30px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 6px 16px rgba(247, 180, 198, 0.45);
+  transition: transform 0.2s ease;
+}
+
+.open-booth-btn:hover {
+  transform: translateY(-2px);
+}
+
+/* 2. Live Viewfinder */
+.live-viewfinder-wrapper {
+  position: relative;
+  width: 100%;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: #2a2226;
+  border: 3px solid var(--primary-pink);
+}
+
+.live-video {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  transform: scaleX(-1); /* Mirrors webcam like a real selfie */
+  display: block;
+}
+
+/* Countdown */
+.countdown-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.35);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  z-index: 10;
+}
+
+.countdown-number {
+  font-family: 'Fredoka', cursive;
+  font-size: 5rem;
+  font-weight: bold;
+  animation: gentlePulse 1s infinite;
+  text-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+
+.countdown-pose-tag {
+  font-size: 1.1rem;
+  font-weight: 700;
+  background: var(--deep-pink);
+  padding: 4px 16px;
+  border-radius: 20px;
+  margin-top: 8px;
+}
+
+.shot-counter-pill {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--text-dark);
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 4px 12px;
+  border-radius: 20px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.15);
+}
+
+.viewfinder-controls {
+  padding: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  background: white;
+}
+
+.start-strip-btn {
+  background: var(--deep-pink);
+  color: white;
+  border: none;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 10px 24px;
+  border-radius: 30px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cancel-booth-btn {
+  background: transparent;
+  border: 1.5px solid #d8ccd3;
+  color: #7b6b74;
+  font-weight: 600;
+  padding: 8px 18px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+
+.getting-ready-text {
+  font-family: 'Fredoka', cursive;
+  font-size: 1.1rem;
+  color: var(--deep-pink);
+}
+
+/* 3. Finished Strip */
+.final-strip-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  animation: popIn 0.3s ease;
+}
+
+.strip-preview-wrapper {
+  max-width: 270px;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 12px 28px rgba(247, 180, 198, 0.5);
+  border: 3px solid #ffffff;
+}
+
+.strip-image {
+  width: 100%;
+  display: block;
+}
+
+.strip-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.save-strip-btn {
+  background: linear-gradient(135deg, #ffd3e0 0%, #ffbccc 100%);
+  border: 1.5px solid #f9adc2;
+  color: #7a2b42;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 1.05rem;
+  font-weight: 600;
+  padding: 12px 28px;
+  border-radius: 30px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px rgba(247, 180, 198, 0.4);
+  transition: all 0.2s ease;
+}
+
+.save-strip-btn.saved {
+  background: #eef9f2;
+  border-color: #bce6cd;
+  color: #2b7a4b;
+}
+
+.auto-save-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+
+.heart-note-icon {
+  color: var(--deep-pink);
+}
+
+.retake-strip-btn {
+  background: transparent;
+  border: 1.5px solid #e0d5db;
+  color: #7b6b74;
+  font-family: 'Quicksand', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 6px 18px;
+  border-radius: 20px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
