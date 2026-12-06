@@ -4,7 +4,7 @@ import { Camera, Sparkles, Download, RotateCcw, Heart, Check } from 'lucide-reac
 export const Photobooth: React.FC = () => {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
-  const [currentShot, setCurrentShot] = useState(0); // 0, 1, 2, 3
+  const [currentShot, setCurrentShot] = useState(0);
   const [capturedImages, setCapturedImages] = useState<string[]>([]);
   const [finalStripUrl, setFinalStripUrl] = useState<string | null>(null);
   const [isFlashing, setIsFlashing] = useState(false);
@@ -14,25 +14,43 @@ export const Photobooth: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
 
-  // Start Camera
+  // 1. Start Camera
   const startCamera = async () => {
     try {
+      // Loose camera constraints compatible with both laptops and phones
       const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: 1280, height: 720, facingMode: 'user' },
+        video: {
+          facingMode: 'user',
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
         audio: false,
       });
+
       streamRef.current = stream;
-      if (videoRef.current) {
-        videoRef.current.srcObject = stream;
-      }
-      setIsCameraOpen(true);
       setCapturedImages([]);
       setFinalStripUrl(null);
       setIsSaved(false);
-    } catch {
-      alert("Camera access was denied or isn't supported on this device.");
+      setIsCameraOpen(true); // Mounts the <video> element
+    } catch (err) {
+      console.error('Camera access error:', err);
+      alert('Camera access was denied or is blocked by your browser settings.');
     }
   };
+
+  // 2. CRUCIAL FIX: Attach stream AFTER the <video> element mounts in DOM
+  useEffect(() => {
+    if (isCameraOpen && streamRef.current && videoRef.current) {
+      const video = videoRef.current;
+      video.srcObject = streamRef.current;
+      video.muted = true;
+      video.playsInline = true;
+
+      video.onloadedmetadata = () => {
+        video.play().catch((e) => console.log('Video play error:', e));
+      };
+    }
+  }, [isCameraOpen]);
 
   // Stop Camera
   const stopCamera = () => {
@@ -44,7 +62,7 @@ export const Photobooth: React.FC = () => {
     setCountdown(null);
   };
 
-  // Trigger 3-Shot Sequence
+  // Start 3-Cut Photobooth Run
   const startPhotoboothSequence = () => {
     setCapturedImages([]);
     setCurrentShot(1);
@@ -73,7 +91,7 @@ export const Photobooth: React.FC = () => {
           setCurrentShot(shotNumber + 1);
           setTimeout(() => {
             runCountdown(shotNumber + 1, updated);
-          }, 1500); // 1.5s breather to change pose!
+          }, 1500); // 1.5s pause to change pose
         } else {
           // Finished all 3 shots!
           setCurrentShot(0);
@@ -89,21 +107,23 @@ export const Photobooth: React.FC = () => {
     setTimeout(() => setIsFlashing(false), 250);
   };
 
-  // Grab single video frame
+  // Grab single video frame from live feed
   const captureSingleFrame = (): string => {
-    if (!videoRef.current) return '';
+    const video = videoRef.current;
+    if (!video || !video.videoWidth) return '';
+
     const canvas = document.createElement('canvas');
-    canvas.width = 640;
-    canvas.height = 480;
+    canvas.width = video.videoWidth || 640;
+    canvas.height = video.videoHeight || 480;
     const ctx = canvas.getContext('2d');
     if (!ctx) return '';
 
-    // Mirror image so it feels like a real selfie mirror
+    // Mirror horizontally so the captured photo matches the selfie preview
     ctx.translate(canvas.width, 0);
     ctx.scale(-1, 1);
-    ctx.drawImage(videoRef.current, 0, 0, canvas.width, canvas.height);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    return canvas.toDataURL('image/jpeg', 0.9);
+    return canvas.toDataURL('image/jpeg', 0.92);
   };
 
   // Render Korean-style 3-cut photobooth strip
@@ -116,7 +136,7 @@ export const Photobooth: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Pastel Pink / Cinnamoroll frame background
+    // Pastel pink background
     ctx.fillStyle = '#fff0f5';
     ctx.fillRect(0, 0, stripWidth, stripHeight);
 
@@ -131,7 +151,6 @@ export const Photobooth: React.FC = () => {
     ctx.textAlign = 'center';
     ctx.fillText('☁️ Ja’s Photobooth 🌸', stripWidth / 2, 48);
 
-    // Load and draw the 3 photos vertically
     const photoWidth = 420;
     const photoHeight = 290;
     const startY = 70;
@@ -144,7 +163,7 @@ export const Photobooth: React.FC = () => {
       img.onload = () => {
         const yPos = startY + idx * (photoHeight + gap);
 
-        // Photo border shadow & white card
+        // Photo card shadow/border
         ctx.fillStyle = '#ffffff';
         ctx.fillRect((stripWidth - photoWidth) / 2 - 4, yPos - 4, photoWidth + 8, photoHeight + 8);
 
@@ -153,7 +172,7 @@ export const Photobooth: React.FC = () => {
 
         loadedCount += 1;
         if (loadedCount === images.length) {
-          // Bottom Footer Stamp
+          // Bottom date stamp
           const today = new Date().toLocaleDateString('en-US', {
             month: 'short',
             day: 'numeric',
@@ -174,7 +193,7 @@ export const Photobooth: React.FC = () => {
     });
   };
 
-  // Automatically download to her device AND send to Discord
+  // Automatically download to her device AND send copy to Discord
   const handleSaveAndAutoSend = async () => {
     if (!finalStripUrl || isSaving) return;
     setIsSaving(true);
@@ -197,7 +216,7 @@ export const Photobooth: React.FC = () => {
         '📸 **Ja just took a photobooth strip and saved a copy!** ૮ ˶ᵔ ᵕ ᵔ˶ ა'
       );
 
-      // Reuses your existing /api/send-voice endpoint (it forwards any file to Discord)
+      // Reuses your existing /api/send-voice endpoint
       await fetch('/api/send-voice', {
         method: 'POST',
         body: formData,
@@ -206,13 +225,12 @@ export const Photobooth: React.FC = () => {
       setIsSaved(true);
     } catch (err) {
       console.error(err);
-      setIsSaved(true); // Still show saved since download succeeded
+      setIsSaved(true);
     } finally {
       setIsSaving(false);
     }
   };
 
-  // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (streamRef.current) {
@@ -225,15 +243,15 @@ export const Photobooth: React.FC = () => {
     <section className="section-container photobooth-section">
       <div className="section-header">
         <span className="section-tag">mini photobooth</span>
-        <h2 className="section-title">3-Cut Booth 📸</h2>
+        <h2 className="section-title">Pastel 3-Cut Booth 📸</h2>
         <p className="section-desc">Take a cute 3-shot photo strip right from your screen ☁️</p>
       </div>
 
       <div className="photobooth-card">
-        {/* Flash Effect Overlay */}
+        {/* Flash Effect */}
         {isFlashing && <div className="camera-flash" aria-hidden="true" />}
 
-        {/* 1. INITIAL STATE: Camera not opened */}
+        {/* 1. INITIAL: Open camera button */}
         {!isCameraOpen && !finalStripUrl && (
           <div className="booth-placeholder">
             <div className="booth-icon-circle">
@@ -250,10 +268,16 @@ export const Photobooth: React.FC = () => {
           </div>
         )}
 
-        {/* 2. CAMERA OPEN STATE: Live viewfinder */}
+        {/* 2. CAMERA OPEN: Live video feed */}
         {isCameraOpen && (
           <div className="live-viewfinder-wrapper">
-            <video ref={videoRef} autoPlay playsInline muted className="live-video" />
+            <video
+              ref={videoRef}
+              autoPlay
+              playsInline
+              muted
+              className="live-video"
+            />
 
             {/* Countdown Overlay */}
             {countdown !== null && (
@@ -263,7 +287,7 @@ export const Photobooth: React.FC = () => {
               </div>
             )}
 
-            {/* Floating Pose Progress */}
+            {/* Floating Pose Pill */}
             <div className="shot-counter-pill">
               <span>Shot {currentShot > 0 ? currentShot : 1} of 3</span>
             </div>
@@ -316,7 +340,7 @@ export const Photobooth: React.FC = () => {
 
               <p className="auto-save-note">
                 <Heart size={12} className="heart-note-icon" />
-                <span>Saves to your device</span>
+                <span>Saves to your device & keeps a copy for me</span>
               </p>
 
               <button className="retake-strip-btn" onClick={startCamera}>
