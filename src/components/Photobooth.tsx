@@ -1,11 +1,15 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Camera, Sparkles, Download, RotateCcw, Heart, Check } from 'lucide-react';
+import { Camera, Sparkles, Download, RotateCcw, Heart, Check, ArrowRight } from 'lucide-react';
 
 export const Photobooth: React.FC = () => {
   const [isCameraOpen, setIsCameraOpen] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
-  const [currentShot, setCurrentShot] = useState(0);
-  const [capturedImages, setCapturedImages] = useState<string[]>([]);
+  
+  // Step tracking: 1, 2, or 3
+  const [currentStep, setCurrentStep] = useState(1);
+  const [capturedShots, setCapturedShots] = useState<string[]>([]);
+  const [pendingShot, setPendingShot] = useState<string | null>(null);
+
   const [finalStripUrl, setFinalStripUrl] = useState<string | null>(null);
   const [isFlashing, setIsFlashing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -27,7 +31,9 @@ export const Photobooth: React.FC = () => {
       });
 
       streamRef.current = stream;
-      setCapturedImages([]);
+      setCapturedShots([]);
+      setPendingShot(null);
+      setCurrentStep(1);
       setFinalStripUrl(null);
       setIsSaved(false);
       setIsCameraOpen(true);
@@ -37,9 +43,9 @@ export const Photobooth: React.FC = () => {
     }
   };
 
-  // 2. Attach stream when <video> mounts
+  // 2. Attach video stream when camera opens or when returning from review
   useEffect(() => {
-    if (isCameraOpen && streamRef.current && videoRef.current) {
+    if (isCameraOpen && !pendingShot && streamRef.current && videoRef.current) {
       const video = videoRef.current;
       video.srcObject = streamRef.current;
       video.muted = true;
@@ -49,7 +55,7 @@ export const Photobooth: React.FC = () => {
         video.play().catch((e) => console.log('Video play error:', e));
       };
     }
-  }, [isCameraOpen]);
+  }, [isCameraOpen, pendingShot]);
 
   // Stop Camera
   const stopCamera = () => {
@@ -61,14 +67,8 @@ export const Photobooth: React.FC = () => {
     setCountdown(null);
   };
 
-  // Start 3-Cut Photobooth Run
-  const startPhotoboothSequence = () => {
-    setCapturedImages([]);
-    setCurrentShot(1);
-    runCountdown(1, []);
-  };
-
-  const runCountdown = (shotNumber: number, accumulated: string[]) => {
+  // 3. Take Single Shot with Countdown
+  const triggerSnapCountdown = () => {
     let timer = 3;
     setCountdown(timer);
 
@@ -81,31 +81,18 @@ export const Photobooth: React.FC = () => {
         setCountdown(null);
 
         // Flash and capture
-        triggerFlash();
-        const photoData = captureSingleFrame();
-        const updated = [...accumulated, photoData];
-        setCapturedImages(updated);
+        setIsFlashing(true);
+        setTimeout(() => setIsFlashing(false), 250);
 
-        if (shotNumber < 3) {
-          setCurrentShot(shotNumber + 1);
-          setTimeout(() => {
-            runCountdown(shotNumber + 1, updated);
-          }, 1500); // 1.5s pause to change pose
-        } else {
-          setCurrentShot(0);
-          stopCamera();
-          renderFinalPhotoStrip(updated);
+        const shot = captureSingleFrame();
+        if (shot) {
+          setPendingShot(shot); // Transitions to Review screen!
         }
       }
     }, 1000);
   };
 
-  const triggerFlash = () => {
-    setIsFlashing(true);
-    setTimeout(() => setIsFlashing(false), 250);
-  };
-
-  // Grab single video frame without squishing
+  // Grab single video frame
   const captureSingleFrame = (): string => {
     const video = videoRef.current;
     if (!video || !video.videoWidth) return '';
@@ -124,7 +111,28 @@ export const Photobooth: React.FC = () => {
     return canvas.toDataURL('image/jpeg', 0.95);
   };
 
-  // Helper to draw an image centered and cropped without ANY stretching
+  // 4. Review Decisions
+  const handleRetakeShot = () => {
+    setPendingShot(null); // Goes straight back to live camera for the same shot!
+  };
+
+  const handleKeepShot = () => {
+    if (!pendingShot) return;
+
+    const updated = [...capturedShots, pendingShot];
+    setCapturedShots(updated);
+    setPendingShot(null);
+
+    if (currentStep < 3) {
+      setCurrentStep((prev) => prev + 1); // Move to next pose
+    } else {
+      // All 3 shots approved!
+      stopCamera();
+      renderFinalPhotoStrip(updated);
+    }
+  };
+
+  // Center-crop helper to prevent stretching
   const drawImageCover = (
     ctx: CanvasRenderingContext2D,
     img: HTMLImageElement,
@@ -142,11 +150,9 @@ export const Photobooth: React.FC = () => {
       sH = img.height;
 
     if (imgRatio > targetRatio) {
-      // Image is wider than slot: crop left & right
       sW = img.height * targetRatio;
       sX = (img.width - sW) / 2;
     } else {
-      // Image is taller than slot: crop top & bottom
       sH = img.width / targetRatio;
       sY = (img.height - sH) / 2;
     }
@@ -163,15 +169,15 @@ export const Photobooth: React.FC = () => {
     ctx.restore();
   };
 
-  // Render Korean-style 3-cut photobooth strip with true 3:2 aspect ratio
+  // Render Korean-style 3-cut photobooth strip
   const renderFinalPhotoStrip = (images: string[]) => {
     const canvas = document.createElement('canvas');
     const stripWidth = 460;
     const photoWidth = 400;
-    const photoHeight = 266; // True 3:2 photobooth ratio (400 / 1.5)
+    const photoHeight = 266; // True 3:2 photobooth ratio
     const startY = 72;
     const gap = 18;
-    const stripHeight = startY + (photoHeight + gap) * 3 + 80; // Perfectly fits 3 photos + header + footer
+    const stripHeight = startY + (photoHeight + gap) * 3 + 80;
 
     canvas.width = stripWidth;
     canvas.height = stripHeight;
@@ -182,7 +188,7 @@ export const Photobooth: React.FC = () => {
     ctx.fillStyle = '#fff0f5';
     ctx.fillRect(0, 0, stripWidth, stripHeight);
 
-    // Cute dashed / solid double border
+    // Frame border
     ctx.strokeStyle = '#f9cad8';
     ctx.lineWidth = 4;
     ctx.strokeRect(10, 10, stripWidth - 20, stripHeight - 20);
@@ -201,7 +207,7 @@ export const Photobooth: React.FC = () => {
         const xPos = (stripWidth - photoWidth) / 2;
         const yPos = startY + idx * (photoHeight + gap);
 
-        // White photo border/matting
+        // White border
         ctx.fillStyle = '#ffffff';
         if (ctx.roundRect) {
           ctx.beginPath();
@@ -211,12 +217,10 @@ export const Photobooth: React.FC = () => {
           ctx.fillRect(xPos - 4, yPos - 4, photoWidth + 8, photoHeight + 8);
         }
 
-        // Draw cropped photo (NO SQUISHING!)
         drawImageCover(ctx, img, xPos, yPos, photoWidth, photoHeight, 8);
 
         loadedCount += 1;
         if (loadedCount === images.length) {
-          // Bottom Date Stamp
           const today = new Date().toLocaleDateString('en-US', {
             month: 'short',
             day: 'numeric',
@@ -237,19 +241,19 @@ export const Photobooth: React.FC = () => {
     });
   };
 
-  // Automatically download to her device AND send copy to Discord
+  // Download & auto-send to Discord
   const handleSaveAndAutoSend = async () => {
     if (!finalStripUrl || isSaving) return;
     setIsSaving(true);
 
     try {
-      // 1. Download to her laptop/phone
+      // 1. Download
       const link = document.createElement('a');
       link.href = finalStripUrl;
       link.download = `ja-photobooth-${Date.now()}.png`;
       link.click();
 
-      // 2. Convert DataURL to Blob to auto-send to Discord
+      // 2. Send to Discord
       const res = await fetch(finalStripUrl);
       const blob = await res.blob();
 
@@ -260,7 +264,6 @@ export const Photobooth: React.FC = () => {
         '📸 **Ja just took a photobooth strip and saved a copy!** ૮ ˶ᵔ ᵕ ᵔ˶ ა'
       );
 
-      // Sends copy to your Discord
       await fetch('/api/send-voice', {
         method: 'POST',
         body: formData,
@@ -288,14 +291,14 @@ export const Photobooth: React.FC = () => {
       <div className="section-header">
         <span className="section-tag">mini photobooth</span>
         <h2 className="section-title">Pastel 3-Cut Booth 📸</h2>
-        <p className="section-desc">Take a cute 3-shot photo strip right from your screen ☁️</p>
+        <p className="section-desc">Take 3 cute poses, review each one, and print your strip ☁️</p>
       </div>
 
       <div className="photobooth-card">
         {/* Flash Effect */}
         {isFlashing && <div className="camera-flash" aria-hidden="true" />}
 
-        {/* 1. INITIAL: Open camera button */}
+        {/* 1. INITIAL: Open camera */}
         {!isCameraOpen && !finalStripUrl && (
           <div className="booth-placeholder">
             <div className="booth-icon-circle">
@@ -303,7 +306,7 @@ export const Photobooth: React.FC = () => {
             </div>
             <h3 className="booth-start-title">Ready for your photo strip?</h3>
             <p className="booth-start-desc">
-              Takes 3 quick snaps in a row with a 3-second countdown for each pose!
+              Take each pose one by one. You get to review every picture before moving to the next!
             </p>
             <button className="open-booth-btn" onClick={startCamera}>
               <Sparkles size={18} />
@@ -312,45 +315,79 @@ export const Photobooth: React.FC = () => {
           </div>
         )}
 
-        {/* 2. CAMERA OPEN: Live video feed */}
+        {/* 2. CAMERA / REVIEW ACTIVE */}
         {isCameraOpen && (
-          <div className="live-viewfinder-wrapper">
-            <video
-              ref={videoRef}
-              autoPlay
-              playsInline
-              muted
-              className="live-video"
-            />
+          <div className="booth-active-container">
+            {/* Step Progress Tracker */}
+            <div className="booth-progress-pills">
+              {[1, 2, 3].map((step) => (
+                <div
+                  key={step}
+                  className={`step-pill ${
+                    capturedShots.length >= step
+                      ? 'completed'
+                      : currentStep === step
+                      ? 'current'
+                      : ''
+                  }`}
+                >
+                  <span>Pose {step}</span>
+                  {capturedShots.length >= step && <Check size={12} />}
+                </div>
+              ))}
+            </div>
 
-            {/* Countdown Overlay */}
-            {countdown !== null && (
-              <div className="countdown-overlay">
-                <span className="countdown-number">{countdown}</span>
-                <span className="countdown-pose-tag">Pose {currentShot} of 3! ✨</span>
+            {/* SCREEN A: LIVE CAMERA (When not reviewing) */}
+            {!pendingShot ? (
+              <div className="live-viewfinder-wrapper">
+                <video ref={videoRef} autoPlay playsInline muted className="live-video" />
+
+                {countdown !== null && (
+                  <div className="countdown-overlay">
+                    <span className="countdown-number">{countdown}</span>
+                    <span className="countdown-pose-tag">Pose {currentStep} of 3! ✨</span>
+                  </div>
+                )}
+
+                <div className="viewfinder-controls">
+                  {countdown === null ? (
+                    <>
+                      <button className="start-strip-btn" onClick={triggerSnapCountdown}>
+                        <Camera size={18} />
+                        <span>Snap Pose {currentStep} 📸</span>
+                      </button>
+                      <button className="cancel-booth-btn" onClick={stopCamera}>
+                        Exit
+                      </button>
+                    </>
+                  ) : (
+                    <span className="getting-ready-text">Get ready... smile! 🌸</span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              /* SCREEN B: REVIEW SCREEN (Frozen shot with Retake/Keep buttons) */
+              <div className="review-shot-container">
+                <div className="review-photo-wrapper">
+                  <img src={pendingShot} alt={`Pose ${currentStep} review`} className="review-img" />
+                  <span className="review-badge">Review Pose {currentStep} 🎀</span>
+                </div>
+
+                <p className="review-prompt">Looking cute or want another try?</p>
+
+                <div className="review-action-row">
+                  <button className="retake-single-btn" onClick={handleRetakeShot}>
+                    <RotateCcw size={16} />
+                    <span>Retake Pose {currentStep}</span>
+                  </button>
+
+                  <button className="keep-single-btn" onClick={handleKeepShot}>
+                    <span>{currentStep === 3 ? 'Finish Strip ✨' : 'Keep & Next Pose'}</span>
+                    <ArrowRight size={16} />
+                  </button>
+                </div>
               </div>
             )}
-
-            {/* Floating Pose Pill */}
-            <div className="shot-counter-pill">
-              <span>Shot {currentShot > 0 ? currentShot : 1} of 3</span>
-            </div>
-
-            <div className="viewfinder-controls">
-              {countdown === null ? (
-                <>
-                  <button className="start-strip-btn" onClick={startPhotoboothSequence}>
-                    <Camera size={18} />
-                    <span>Start 3-Cut Session 📸</span>
-                  </button>
-                  <button className="cancel-booth-btn" onClick={stopCamera}>
-                    Cancel
-                  </button>
-                </>
-              ) : (
-                <span className="getting-ready-text">Get ready... smile! 🌸</span>
-              )}
-            </div>
           </div>
         )}
 
@@ -389,7 +426,7 @@ export const Photobooth: React.FC = () => {
 
               <button className="retake-strip-btn" onClick={startCamera}>
                 <RotateCcw size={15} />
-                <span>Retake Session</span>
+                <span>Take Another Strip</span>
               </button>
             </div>
           </div>

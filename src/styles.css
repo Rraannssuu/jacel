@@ -2275,3 +2275,151 @@ main {
   gap: 6px;
   margin-top: 6px;
 }
+
+/* =========================================================
+   PHOTOBOOTH STEP TRACKER & REVIEW SCREEN
+   ========================================================= */
+
+.booth-active-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+/* Pose Step Indicator Pills */
+.booth-progress-pills {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  margin-bottom: 6px;
+}
+
+.step-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #f7f1f4;
+  color: var(--text-muted);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 20px;
+  transition: all 0.25s ease;
+}
+
+.step-pill.current {
+  background: var(--light-pink);
+  color: var(--deep-pink);
+  border: 1.5px solid var(--primary-pink);
+  box-shadow: 0 4px 10px rgba(247, 180, 198, 0.35);
+  transform: translateY(-2px);
+}
+
+.step-pill.completed {
+  background: #eef9f2;
+  color: #2b7a4b;
+  border: 1.5px solid #bce6cd;
+}
+
+/* Review Mode */
+.review-shot-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  animation: popIn 0.25s ease;
+}
+
+.review-photo-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: 3px solid var(--primary-pink);
+  background: #2a2226;
+  box-shadow: 0 8px 24px rgba(247, 180, 198, 0.4);
+}
+
+.review-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.review-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--deep-pink);
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: 15px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.review-prompt {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-dark);
+  margin: 16px 0 14px;
+}
+
+.review-action-row {
+  display: flex;
+  gap: 12px;
+  width: 100%;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.retake-single-btn {
+  background: transparent;
+  border: 1.5px solid #d8ccd3;
+  color: #6e5c66;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 25px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+}
+
+.retake-single-btn:hover {
+  background: #fff0f3;
+  border-color: var(--primary-pink);
+  color: var(--deep-pink);
+}
+
+.keep-single-btn {
+  background: linear-gradient(135deg, #ffd3e0 0%, #ffbccc 100%);
+  border: 1.5px solid #f9adc2;
+  color: #7a2b42;
+  font-family: 'Fredoka', sans-serif;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 10px 24px;
+  border-radius: 25px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(247, 180, 198, 0.45);
+  transition: all 0.2s ease;
+}
+
+.keep-single-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(247, 180, 198, 0.6);
+}
