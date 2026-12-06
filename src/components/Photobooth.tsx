@@ -384,7 +384,7 @@ export const Photobooth: React.FC = () => {
 
               <p className="auto-save-note">
                 <Heart size={12} className="heart-note-icon" />
-                <span>Saves to your device & keeps</span>
+                <span>Saves to your device</span>
               </p>
 
               <button className="retake-strip-btn" onClick={startCamera}>
