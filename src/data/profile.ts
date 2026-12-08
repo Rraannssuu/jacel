@@ -56,7 +56,7 @@ export const profileData: ProfileData = {
     {
       id: 1,
       image: "./pics/2.jpg",
-      caption: "Sunkissed 🙇",
+      caption: "Sun kissed 🙇",
     },
     {
       id: 2,
@@ -66,7 +66,7 @@ export const profileData: ProfileData = {
     {
       id: 3,
       image: "/pics/4.jpg",
-      caption: "That Smileee!! ✨",
+      caption: "My type of pic ✨",
     },
     {
       id: 4,
